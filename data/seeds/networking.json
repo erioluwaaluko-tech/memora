@@ -1,0 +1,84 @@
+{
+  "domain_label": "Cybersecurity: Networking Fundamentals",
+  "concepts": [
+    {
+      "id": "ip_addressing",
+      "name": "IP Addressing",
+      "definition": "A scheme for assigning unique numeric identifiers to devices on a network so that data can be routed to the correct destination.",
+      "importance": 0.8,
+      "difficulty": 0.3
+    },
+    {
+      "id": "subnetting",
+      "name": "Subnetting",
+      "definition": "The practice of dividing a single IP network into smaller sub-networks (subnets) to improve routing efficiency and organization.",
+      "importance": 0.85,
+      "difficulty": 0.6
+    },
+    {
+      "id": "network_segmentation",
+      "name": "Network Segmentation",
+      "definition": "The practice of splitting a network into distinct zones, often using subnets, so that traffic and access can be controlled between them.",
+      "importance": 0.7,
+      "difficulty": 0.5
+    },
+    {
+      "id": "firewall_configuration",
+      "name": "Firewall Configuration",
+      "definition": "The process of defining rules that permit or deny network traffic based on criteria such as source, destination, and port, in order to enforce a security policy.",
+      "importance": 0.9,
+      "difficulty": 0.7
+    }
+  ],
+  "relationships": [
+    {
+      "source": "ip_addressing",
+      "target": "subnetting",
+      "type": "PREREQUISITE_OF",
+      "weight": 0.9
+    },
+    {
+      "source": "subnetting",
+      "target": "network_segmentation",
+      "type": "APPLIED_IN",
+      "weight": 0.8
+    },
+    {
+      "source": "network_segmentation",
+      "target": "firewall_configuration",
+      "type": "PREREQUISITE_OF",
+      "weight": 0.85
+    },
+    {
+      "source": "subnetting",
+      "target": "firewall_configuration",
+      "type": "APPLIED_IN",
+      "weight": 0.75
+    }
+  ],
+  "initial_learner_state": {
+    "learner_id": "demo_learner",
+    "learner_name": "Demo Learner",
+    "current_topic": "firewall_configuration",
+    "overrides": {
+      "subnetting": {
+        "mastery": 0.43,
+        "stability": 0.37,
+        "status": "FADING",
+        "last_recall_days_ago": 12
+      },
+      "ip_addressing": {
+        "mastery": 0.8,
+        "stability": 0.75,
+        "status": "STABLE",
+        "last_recall_days_ago": 3
+      },
+      "network_segmentation": {
+        "mastery": 0.6,
+        "stability": 0.55,
+        "status": "STABLE",
+        "last_recall_days_ago": 2
+      }
+    }
+  }
+}

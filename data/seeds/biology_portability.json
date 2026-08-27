@@ -1,0 +1,53 @@
+{
+  "domain_label": "Portability Test: Cell Biology",
+  "concepts": [
+    {
+      "id": "cell_membrane",
+      "name": "Cell Membrane",
+      "definition": "The semi-permeable barrier surrounding a cell that controls the movement of substances into and out of it.",
+      "importance": 0.7,
+      "difficulty": 0.3
+    },
+    {
+      "id": "osmosis",
+      "name": "Osmosis",
+      "definition": "The passive movement of water molecules across a semi-permeable membrane from an area of lower solute concentration to an area of higher solute concentration.",
+      "importance": 0.75,
+      "difficulty": 0.5
+    },
+    {
+      "id": "homeostasis",
+      "name": "Homeostasis",
+      "definition": "The maintenance of a stable internal environment within an organism despite changes in external conditions.",
+      "importance": 0.85,
+      "difficulty": 0.6
+    }
+  ],
+  "relationships": [
+    {
+      "source": "cell_membrane",
+      "target": "osmosis",
+      "type": "PREREQUISITE_OF",
+      "weight": 0.85
+    },
+    {
+      "source": "osmosis",
+      "target": "homeostasis",
+      "type": "APPLIED_IN",
+      "weight": 0.8
+    }
+  ],
+  "initial_learner_state": {
+    "learner_id": "portability_test_learner",
+    "learner_name": "Portability Test Learner",
+    "current_topic": "homeostasis",
+    "overrides": {
+      "osmosis": {
+        "mastery": 0.4,
+        "stability": 0.3,
+        "status": "FADING",
+        "last_recall_days_ago": 10
+      }
+    }
+  }
+}
