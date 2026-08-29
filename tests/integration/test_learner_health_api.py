@@ -8,6 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -32,8 +33,25 @@ def _override_get_db():
         db.close()
 
 
-app.dependency_overrides[get_db] = _override_get_db
 client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def _isolate_db():
+    """
+    Scope this module's DB override to only be active while this module's
+    own tests run. Without this, a bare module-level
+    `app.dependency_overrides[get_db] = ...` persists for the rest of the
+    pytest session (dependency_overrides is a plain dict on the shared
+    `app` instance), so whichever integration test file happens to be
+    imported last during collection silently "wins" for every other file's
+    tests too — a pre-existing test-infrastructure bug, unrelated to any
+    Phase 1-3 application logic, exposed once a third integration test
+    file was added in Phase 4.
+    """
+    app.dependency_overrides[get_db] = _override_get_db
+    yield
+    app.dependency_overrides.pop(get_db, None)
 
 
 def test_full_seed_then_health_flow():

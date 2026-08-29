@@ -18,7 +18,7 @@ of individual components as they're built.
 | 1.5 | Two seed files (networking demo + biology portability check) | Done |
 | 2 | Learner State + Knowledge Health (`SCAN` input) | Done |
 | 3 | Recall Engine (`SCAN`) | Done |
-| 4 | Why Now explainability (`SURFACE`) | Not started |
+| 4 | Why Now explainability (`SURFACE`) | Done |
 | 5 | Context Generator (`CHALLENGE`) | Not started |
 | 6 | Assessment + Transfer Analysis (`RESPOND`/`EVALUATE`) | Not started |
 | 7 | Intervention Engine (`INTERVENE`/`REINFORCE`) | Not started |
@@ -44,6 +44,7 @@ GET  /learner/{id}/health/{concept_id}  Knowledge Health detail, full factor bre
 GET  /health-model                      Knowledge Health methodology + limitations
 
 POST /session/{id}/scan                 Run SCAN for a session's current topic
+GET  /session/{id}/explain/{concept_id} Why Now: full reasoning for a surfaced concept
 GET  /recall-model                      Recall Engine methodology + limitations
 ```
 

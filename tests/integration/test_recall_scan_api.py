@@ -8,6 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -33,8 +34,16 @@ def _override_get_db():
         db.close()
 
 
-app.dependency_overrides[get_db] = _override_get_db
 client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def _isolate_db():
+    """See tests/integration/test_learner_health_api.py::_isolate_db for
+    why this fixture (rather than a bare module-level assignment) exists."""
+    app.dependency_overrides[get_db] = _override_get_db
+    yield
+    app.dependency_overrides.pop(get_db, None)
 
 
 def test_seed_then_scan_surfaces_subnetting_and_persists_recall_event():

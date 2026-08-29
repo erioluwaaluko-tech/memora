@@ -33,3 +33,19 @@ def create_recall_event(
     db.add(event)
     db.flush()
     return event
+
+
+def get_latest_recall_event(
+    db: Session, *, learner_id: str, session_id: str, concept_id: str
+) -> RecallEvent | None:
+    """
+    Look up the most recent SCAN decision for this (learner, session,
+    concept) triple. Used by Phase 4 (Why Now) to read back exactly what
+    Phase 3 already decided and stored — never to recompute it.
+    """
+    return (
+        db.query(RecallEvent)
+        .filter_by(learner_id=learner_id, session_id=session_id, concept_id=concept_id)
+        .order_by(RecallEvent.triggered_at.desc())
+        .first()
+    )
