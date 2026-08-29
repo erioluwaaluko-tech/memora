@@ -15,6 +15,11 @@ class Question(Base):
     `context_distance` is set at generation time (see app.core.enums.ContextDistance)
     and is what makes Transfer Analysis a deterministic lookup rather than an
     inferred judgment.
+
+    `evaluation_criteria`, `generation_method`, and `source_recall_event_id`
+    were added in Phase 5 (Context Generator) -- this table was scaffolded
+    in Phase 1 and had no reader/writer until now, so extending its
+    columns does not touch any existing behavior.
     """
 
     __tablename__ = "questions"
@@ -29,3 +34,8 @@ class Question(Base):
     correct_answer: Mapped[str] = mapped_column(String, nullable=False)
     context_distance: Mapped[str] = mapped_column(String, nullable=False)
     generated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    evaluation_criteria: Mapped[str] = mapped_column(String, nullable=False, default="")
+    generation_method: Mapped[str] = mapped_column(String, nullable=False, default="template_fallback")
+    source_recall_event_id: Mapped[str | None] = mapped_column(
+        String, ForeignKey("recall_events.id"), nullable=True
+    )

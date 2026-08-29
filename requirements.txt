@@ -11,6 +11,8 @@ httpx
 # --- Phase 3 (in use now) ---
 networkx
 
+# --- Phase 5 (in use now) ---
+anthropic
+
 # --- Added in later phases, not yet wired in ---
-# anthropic           # Phase 5: Context Generator (CHALLENGE)
 # sentence-transformers  # Phase 6: Assessment Engine semantic similarity

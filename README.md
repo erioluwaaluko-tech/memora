@@ -19,19 +19,20 @@ of individual components as they're built.
 | 2 | Learner State + Knowledge Health (`SCAN` input) | Done |
 | 3 | Recall Engine (`SCAN`) | Done |
 | 4 | Why Now explainability (`SURFACE`) | Done |
-| 5 | Context Generator (`CHALLENGE`) | Not started |
+| 5 | Context Generator (`CHALLENGE`) | Done |
 | 6 | Assessment + Transfer Analysis (`RESPOND`/`EVALUATE`) | Not started |
 | 7 | Intervention Engine (`INTERVENE`/`REINFORCE`) | Not started |
 | 8 | State/graph write-back (`UPDATE`) | Not started |
 | 9 | API integration, portability test, demo hardening | Not started |
 | 10 | (optional) Content ingestion + AI extraction | Deferred, does not gate MVP |
 
-**Note on scaffolding:** the DB schema (Phase 1) includes tables for later
-phases — `questions`, `assessments`, `interventions`,
-`why_now_explanations` — and `app/schemas/` includes `transfer.py` and
-parts of `why_now.py`. These exist as table/schema definitions only; no
+**Note on scaffolding:** the DB schema (Phase 1) also includes tables for
+later phases — `assessments` and `interventions` — and `app/schemas/`
+includes `transfer.py`. These exist as table/schema definitions only; no
 service, repository logic, or API endpoint reads or writes them yet. They
-are not functional until their respective phases are built.
+are not functional until Phase 6/7 are built. (`questions` and
+`why_now_explanations`, listed here as unused in earlier phases, are now
+active as of Phase 5 and Phase 4 respectively.)
 
 ## API surface so far
 
@@ -45,6 +46,7 @@ GET  /health-model                      Knowledge Health methodology + limitatio
 
 POST /session/{id}/scan                 Run SCAN for a session's current topic
 GET  /session/{id}/explain/{concept_id} Why Now: full reasoning for a surfaced concept
+POST /session/{id}/challenge/{concept_id}?context_distance=APPLIED  Generate a contextual question
 GET  /recall-model                      Recall Engine methodology + limitations
 ```
 
@@ -113,13 +115,18 @@ python -m pytest tests/ -v
   factor breakdown for anything actually scored — nothing is dropped
   silently, and this is exactly what will power the "Why Now?"
   explanation (Phase 4) with no recomputation needed.
-- **AI is deliberately scoped — and not used anywhere yet.** No AI provider
-  code exists in this repo as of Phase 3 (`app/ai/` is an empty placeholder
-  package). The plan is to concentrate AI in the Context Generator (Phase 5)
-  and optionally as a secondary signal in Assessment (Phase 6). Everything
-  built so far — Recall Priority and Knowledge Health — is fully
-  deterministic: explainable and demo-safe by construction, not because an
-  LLM call happened to work that day.
+- **AI is deliberately scoped, and isolated behind one interface.** As of
+  Phase 5, `app/ai/provider.py` defines an `AIProvider` interface (the
+  only file allowed to import the `anthropic` SDK) plus a generic
+  schema-validate-retry-fallback wrapper (`app/ai/validators.py`), used by
+  the Context Generator. `get_default_provider()` returns `None` —
+  forcing the deterministic template fallback — whenever `DEMO_MODE=true`
+  (the default) or no API key is configured, which is why every question
+  generated in this repo's default setup and test suite is
+  `generation_method: "template_fallback"`. Recall Priority, Knowledge
+  Health, and Transfer Analysis (once built) remain fully deterministic
+  regardless — AI involvement is confined to CHALLENGE and, optionally
+  later, a secondary Assessment signal (Phase 6).
 
 ## Project structure
 
