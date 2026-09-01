@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 
-from app.api.routes import health_methodology, learner, recall_methodology, seed, session
+from app.api.routes import assessment_methodology, health_methodology, learner, recall_methodology, seed, session
 from app.core.config import settings
 from app.core.logging import setup_logging
 from app.db.database import init_db
@@ -30,3 +30,4 @@ app.include_router(learner.router)
 app.include_router(health_methodology.router)
 app.include_router(session.router)
 app.include_router(recall_methodology.router)
+app.include_router(assessment_methodology.router)

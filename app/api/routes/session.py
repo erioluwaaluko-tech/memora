@@ -1,41 +1,35 @@
 """
 Session-scoped Loop routes.
 
-Phase 3 added SCAN: POST /session/{id}/scan filters and scores candidates
-against the session's current topic and persists a RecallEvent for each
-surfaced concept. That endpoint is unchanged here.
+Phase 3 added SCAN. Phase 4 added SURFACE. Phase 5 added CHALLENGE. All
+three are unchanged here.
 
-Phase 4 added SURFACE: GET /session/{id}/explain/{concept_id} reads back a
-prior SCAN decision and assembles a human-readable explanation for it —
-see app/services/why_now.py. It performs no new scoring or graph logic of
-its own. Unchanged here.
+Phase 6 adds RESPOND/EVALUATE: POST /session/{id}/respond/{question_id}
+takes the learner's submitted answer, looks up the Question that was
+actually asked (required -- 404s if it doesn't exist), and assesses it.
+See app/services/assessment_engine.py.
 
-Phase 5 adds CHALLENGE: POST /session/{id}/challenge/{concept_id} reads
-back the same prior SCAN decision (required — this endpoint 404s if the
-concept was never surfaced) and generates a contextual question from it.
-See app/services/context_generator.py. It performs no new relevance
-scoring of its own either.
-
-RESPOND, EVALUATE, and INTERVENE are still not built — see
-docs/recall_engine.md, docs/why_now.md, docs/context_generator.md, and the
-phase plan.
+INTERVENE and the Learner State UPDATE are still not built.
 """
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.ai.provider import get_default_provider
 from app.api.dependencies import get_db
-from app.core.enums import ContextDistance
+from app.core.enums import ContextDistance, QuestionType
+from app.db.repositories.assessment_repo import save_assessment
 from app.db.repositories.concept_repo import get_concept, list_concepts, list_relationships
 from app.db.repositories.knowledge_health_repo import save_health_snapshot, sync_status
 from app.db.repositories.learner_repo import get_learner_state, list_learner_states
-from app.db.repositories.question_repo import get_recent_question_texts, save_question
+from app.db.repositories.question_repo import get_question, get_recent_question_texts, save_question
 from app.db.repositories.recall_repo import create_recall_event, get_latest_recall_event
 from app.db.repositories.session_repo import get_session
 from app.db.repositories.why_now_repo import save_why_now_explanation
+from app.schemas.assessment import AssessmentResult, SubmitAnswerRequest
 from app.schemas.challenge import ChallengeQuestion
 from app.schemas.recall import RecallCandidate, RecallScanResult
 from app.schemas.why_now import WhyNowExplanation
+from app.services.assessment_engine import assess, get_neighbor_definitions
 from app.services.context_generator import generate_challenge
 from app.services.knowledge_graph import build_graph
 from app.services.knowledge_health import compute_health
@@ -215,6 +209,71 @@ def challenge(
     )
 
     save_question(db, session_id=session_id, challenge=result)
+    db.commit()
+
+    return result
+
+
+@router.post("/{session_id}/respond/{question_id}", response_model=AssessmentResult)
+def respond(
+    session_id: str,
+    question_id: str,
+    body: SubmitAnswerRequest,
+    db: Session = Depends(get_db),
+) -> AssessmentResult:
+    """
+    RESPOND + EVALUATE: assess a learner's answer to a previously
+    generated question. Requires the Question to actually exist and
+    belong to this session -- this route does not decide what a correct
+    answer looks like on its own, it evaluates against the
+    correct_answer/context_distance the Question already carries.
+    See app/services/assessment_engine.py.
+    """
+    session = get_session(db, session_id)
+    if session is None:
+        raise HTTPException(status_code=404, detail=f"No session with id '{session_id}'")
+
+    question = get_question(db, question_id)
+    if question is None or question.session_id != session_id:
+        raise HTTPException(
+            status_code=404,
+            detail=f"No question with id '{question_id}' in session '{session_id}'.",
+        )
+
+    concept = get_concept(db, question.target_concept_id)
+    if concept is None:
+        raise HTTPException(status_code=404, detail=f"No concept with id '{question.target_concept_id}'")
+
+    topic = get_concept(db, session.current_topic_concept_id)
+    if topic is None:
+        raise HTTPException(
+            status_code=404, detail=f"No concept with id '{session.current_topic_concept_id}'"
+        )
+
+    # Graph-neighbor enrichment: build the same graph Phase 3 already
+    # builds for SCAN, from the same repository functions -- no new graph
+    # logic, no modification to knowledge_graph.py.
+    concepts = list_concepts(db)
+    relationships = list_relationships(db)
+    concepts_by_id = {c.id: c for c in concepts}
+    graph = build_graph(concepts, relationships)
+    neighbor_definitions = get_neighbor_definitions(
+        graph, concepts_by_id, concept.id, exclude_id=topic.id
+    )
+
+    context_distance = ContextDistance(question.context_distance)
+    result = assess(
+        question_type=QuestionType(question.question_type),
+        context_distance=context_distance,
+        correct_answer=question.correct_answer,
+        concept=concept,
+        topic=topic,
+        raw_answer=body.answer,
+        neighbor_definitions=neighbor_definitions,
+    )
+    result.question_id = question_id
+
+    save_assessment(db, question_id=question_id, learner_id=session.learner_id, result=result)
     db.commit()
 
     return result

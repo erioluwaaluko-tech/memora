@@ -20,19 +20,19 @@ of individual components as they're built.
 | 3 | Recall Engine (`SCAN`) | Done |
 | 4 | Why Now explainability (`SURFACE`) | Done |
 | 5 | Context Generator (`CHALLENGE`) | Done |
-| 6 | Assessment + Transfer Analysis (`RESPOND`/`EVALUATE`) | Not started |
+| 6 | Assessment + Transfer Analysis (`RESPOND`/`EVALUATE`) | Done |
 | 7 | Intervention Engine (`INTERVENE`/`REINFORCE`) | Not started |
 | 8 | State/graph write-back (`UPDATE`) | Not started |
 | 9 | API integration, portability test, demo hardening | Not started |
 | 10 | (optional) Content ingestion + AI extraction | Deferred, does not gate MVP |
 
-**Note on scaffolding:** the DB schema (Phase 1) also includes tables for
-later phases — `assessments` and `interventions` — and `app/schemas/`
-includes `transfer.py`. These exist as table/schema definitions only; no
-service, repository logic, or API endpoint reads or writes them yet. They
-are not functional until Phase 6/7 are built. (`questions` and
-`why_now_explanations`, listed here as unused in earlier phases, are now
-active as of Phase 5 and Phase 4 respectively.)
+**Note on scaffolding:** the DB schema (Phase 1) also includes an
+`interventions` table, and `app/schemas/` includes `transfer.py`. These
+exist as table/schema definitions only; no service, repository logic, or
+API endpoint reads or writes them yet. They are not functional until
+Phase 7 is built. (`questions`, `why_now_explanations`, and `assessments`,
+listed here as unused in earlier phases, are now active as of Phase 5,
+Phase 4, and Phase 6 respectively.)
 
 ## API surface so far
 
@@ -48,6 +48,11 @@ POST /session/{id}/scan                 Run SCAN for a session's current topic
 GET  /session/{id}/explain/{concept_id} Why Now: full reasoning for a surfaced concept
 POST /session/{id}/challenge/{concept_id}?context_distance=APPLIED  Generate a contextual question
 GET  /recall-model                      Recall Engine methodology + limitations
+
+POST /session/{id}/respond/{question_id}  Submit an answer, get assessed (RESPOND + EVALUATE)
+GET  /assessment-model                  Assessment methodology + limitations (see the
+                                         known lexical-similarity limitation, disclosed
+                                         prominently — this is not a minor caveat)
 ```
 
 ## Running it
@@ -89,13 +94,13 @@ python -m pytest tests/ -v
   hand-authored, schema-validated JSON file — no AI extraction pipeline is
   required for the Loop to work.
 - **Domain generality is enforced structurally, not just claimed.** Concept
-  and relationship schemas have no domain-specific fields, and neither the
-  seed loader nor the Recall Engine branch on domain anywhere. This is
-  verified by `tests/unit/test_seed_loader.py` and
+  and relationship schemas have no domain-specific fields, and the seed
+  loader, Recall Engine, and Assessment Engine never branch on domain
+  anywhere. This is verified by `tests/unit/test_seed_loader.py` and
   `tests/unit/test_recall_engine.py`, which each load/score two unrelated
   domains (cybersecurity/networking and cell biology) through the *exact
-  same* code path. This constraint will continue to apply to Assessment and
-  Intervention once they're built (Phase 6/7) — it isn't optional later.
+  same* code path. This constraint continues to apply to Intervention
+  once it's built (Phase 7).
 - **Knowledge Health is a heuristic, not a measurement.** See
   `docs/knowledge_health_model.md` for the full writeup, including
   explicit limitations, and `GET /health-model` for the same information
@@ -113,8 +118,8 @@ python -m pytest tests/ -v
   (`SURFACED`, `BELOW_THRESHOLD`, `IS_CURRENT_TOPIC`,
   `NOT_GRAPH_RELEVANT`, or `NO_RECALL_HISTORY`), plus the full weighted
   factor breakdown for anything actually scored — nothing is dropped
-  silently, and this is exactly what will power the "Why Now?"
-  explanation (Phase 4) with no recomputation needed.
+  silently, and this is what powers the "Why Now?" explanation with no
+  recomputation needed.
 - **AI is deliberately scoped, and isolated behind one interface.** As of
   Phase 5, `app/ai/provider.py` defines an `AIProvider` interface (the
   only file allowed to import the `anthropic` SDK) plus a generic
@@ -124,9 +129,25 @@ python -m pytest tests/ -v
   (the default) or no API key is configured, which is why every question
   generated in this repo's default setup and test suite is
   `generation_method: "template_fallback"`. Recall Priority, Knowledge
-  Health, and Transfer Analysis (once built) remain fully deterministic
-  regardless — AI involvement is confined to CHALLENGE and, optionally
-  later, a secondary Assessment signal (Phase 6).
+  Health, and Assessment all remain fully deterministic — no AI judge is
+  used anywhere in Phase 6 (a deliberate, disclosed scope decision, not
+  an oversight — see below).
+- **Assessment is deterministic lexical similarity, with an honestly
+  documented ceiling.** `app/services/similarity.py` uses TF-IDF (word +
+  character n-grams) rather than dense embeddings, because
+  `sentence-transformers` requires downloading model weights from
+  `huggingface.co`, which is unreachable from this environment (verified
+  directly — see `docs/assessment_engine.md`). This was investigated
+  thoroughly, including testing real word-vectors as a control (found a
+  way to obtain them without a HuggingFace download) — the same
+  fundamental limitation persisted. **The engine cannot reliably
+  recognize a genuinely correct answer sharing zero vocabulary with the
+  concept's definition**, and this is kept as a permanent, intentionally
+  failing benchmark test
+  (`test_known_limitation_zero_overlap_paraphrase`), not hidden or
+  quietly worked around. `GET /assessment-model` surfaces this
+  prominently, and `docs/assessment_engine.md` has the full investigation
+  with real numbers.
 
 ## Project structure
 

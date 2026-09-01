@@ -27,6 +27,11 @@ def get_recent_question_texts(
     return [row.question_text for row in rows]
 
 
+def get_question(db: Session, question_id: str) -> Question | None:
+    """Used by Phase 6 (Assessment) to look up what was actually asked."""
+    return db.get(Question, question_id)
+
+
 def save_question(db: Session, *, session_id: str, challenge: ChallengeQuestion) -> Question:
     question = Question(
         id=challenge.question_id,

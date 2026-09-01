@@ -14,5 +14,5 @@ networkx
 # --- Phase 5 (in use now) ---
 anthropic
 
-# --- Added in later phases, not yet wired in ---
-# sentence-transformers  # Phase 6: Assessment Engine semantic similarity
+# --- Phase 6 (in use now) ---
+scikit-learn
